@@ -1200,21 +1200,75 @@ async function exportData() {
   toast("已导出 " + state.entries.length + " 篇");
 }
 
+function hashStr(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+function normalizeDate(v) {
+  const s = String(v == null ? "" : v).trim();
+  const m = s.match(/^(\d{4})[\-\/.](\d{1,2})[\-\/.](\d{1,2})/);
+  if (m) return m[1] + "-" + pad2(m[2]) + "-" + pad2(m[3]);
+  return "";
+}
+
+function normalizeMood(v) {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s) return "";
+  const k = moodKey(s);
+  if (MOODS.some(m => m[0] === k)) return k;
+  const byLabel = MOODS.find(m => m[1] === s);
+  return byLabel ? byLabel[0] : "";
+}
+
 function importData(file) {
   const reader = new FileReader();
   reader.onload = async () => {
     try {
       const data = JSON.parse(reader.result);
-      const list = Array.isArray(data) ? data : (data.entries || []);
-      const valid = list.filter(e => e && e.date && (e.content || e.title || (e.photos && e.photos.length)));
-      if (!valid.length) { toast("这个文件里没有日记"); return; }
-      const ok = confirm("找到 " + valid.length + " 篇日记，导入吗？（同一天的会新增，不会覆盖）");
+      const raw = Array.isArray(data) ? data : (data.entries || []);
+      if (!Array.isArray(raw) || !raw.length) { toast("这个文件里没有日记"); return; }
+
+      // 尽量宽容：缺 id、日期写成 2022/6/5、心情写中文，都能认
+      const valid = raw.map(e => {
+        if (!e || typeof e !== "object") return null;
+        const date = normalizeDate(e.date);
+        if (!date) return null;
+        const photos = Array.isArray(e.photos) ? e.photos.filter(p => typeof p === "string") : [];
+        const title = typeof e.title === "string" ? e.title : "";
+        const content = typeof e.content === "string" ? e.content : "";
+        if (!title && !content && !photos.length) return null;
+        return {
+          // 没有 id 时，用「日期+标题+正文」算一个固定 id，
+          // 这样同一个文件导两次不会变成两份
+          id: (typeof e.id === "string" && e.id)
+            ? e.id
+            : "imp_" + hashStr(date + "|" + title + "|" + content),
+          date: date,
+          mood: normalizeMood(e.mood),
+          title: title,
+          content: content,
+          photos: photos,
+          createdAt: e.createdAt || Date.now(),
+          updatedAt: e.updatedAt || e.createdAt || Date.now()
+        };
+      }).filter(Boolean);
+
+      if (!valid.length) { toast("没认出能导入的日记，检查一下 date 字段"); return; }
+
+      const existing = new Set(state.entries.map(x => x.id));
+      const fresh = valid.filter(x => !existing.has(x.id));
+      if (!fresh.length) { toast("这些日记都已经在里面了"); return; }
+
+      const ok = confirm("找到 " + fresh.length + " 篇可导入的日记，导入吗？");
       if (!ok) return;
-      await Store.replaceEntries(valid);
+
+      await Store.replaceEntries(fresh);
       await reload();
       render();
-      toast("已导入 " + valid.length + " 篇");
-    } catch (e) {
+      toast("已导入 " + fresh.length + " 篇");
+    } catch (err) {
       toast("文件格式不对，无法导入");
     }
   };
