@@ -100,9 +100,13 @@ main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bott
 .card:active{transform:scale(.985)}
 .card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .pill{
-  display:inline-flex;align-items:center;gap:5px;font-size:12px;
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;
   background:var(--accent-soft);color:var(--accent);
-  padding:3px 10px;border-radius:20px;font-weight:500;
+  padding:3px 10px 3px 3px;border-radius:20px;font-weight:500;
+}
+.pill .ic{
+  width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
 }
 .date{font-size:12px;color:var(--sub)}
 .card h3{margin:4px 0 4px;font-size:15.5px;font-weight:600}
@@ -137,6 +141,13 @@ main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bott
 .tabbar button .ico{font-size:19px;line-height:1;filter:grayscale(1);opacity:.6;transition:.2s}
 .tabbar button.active{color:var(--accent);font-weight:600}
 .tabbar button.active .ico{filter:none;opacity:1;transform:translateY(-1px)}
+.tabbar button{position:relative}
+.tabbar .badge{
+  position:absolute;top:4px;right:calc(50% - 21px);
+  width:8px;height:8px;border-radius:50%;background:#f0883e;
+  display:none;box-shadow:0 0 0 2px var(--card);
+}
+.menu-row .tag.warn{color:#f0883e;font-weight:600}
 
 /* ============ 悬浮按钮 ============ */
 .fab{
@@ -176,17 +187,27 @@ main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bott
   cursor:pointer;font-family:inherit;
 }
 .ed-body{flex:1;overflow-y:auto;padding:16px}
-.mood-row{
-  display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:8px;
-  scrollbar-width:none;
+.mood-pick{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;
+  background:var(--card);border:1.5px solid var(--line);margin-bottom:14px;cursor:pointer;
 }
-.mood-row::-webkit-scrollbar{display:none}
-.mood-item{
-  flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line);
-  background:var(--card);font-size:21px;display:flex;align-items:center;justify-content:center;
-  cursor:pointer;transition:.15s;
+.mood-pick .ic{
+  width:34px;height:34px;border-radius:50%;background:var(--bg);color:var(--sub);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;
 }
-.mood-item.sel{border-color:var(--accent);background:var(--accent-soft);transform:scale(1.06)}
+.mood-pick.on .ic{background:var(--accent);color:#fff}
+.mood-pick .t{flex:1;font-size:14px;color:var(--sub)}
+.mood-pick.on .t{color:var(--text)}
+.mood-pick .chev{color:var(--sub);font-size:16px}
+
+.mood-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin:4px 0 14px}
+.mood-cell{
+  aspect-ratio:1;border-radius:50%;background:var(--bg);color:var(--sub);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  border:2px solid transparent;transition:.15s;
+}
+.mood-cell.sel{background:var(--accent);color:#fff}
+.mood-cell:active{transform:scale(.93)}
 #edTitle{
   width:100%;border:none;outline:none;background:transparent;
   font-size:19px;font-weight:600;color:var(--text);font-family:inherit;
@@ -390,7 +411,7 @@ body.theme-night .editor-top .save{background:rgba(255,255,255,.14);color:var(--
       <div class="menu">
         <div class="menu-row" data-act="lock"><span class="ico">🔒</span>密码锁<span class="tag" id="lockTag">未设置</span><span class="arrow">›</span></div>
         <div class="menu-row" data-act="theme"><span class="ico">🎨</span>主题配色<span class="tag" id="themeTag">晴空</span><span class="arrow">›</span></div>
-        <div class="menu-row" data-act="export"><span class="ico">📤</span>导出备份<span class="tag">JSON</span><span class="arrow">›</span></div>
+        <div class="menu-row" data-act="export"><span class="ico">📤</span>导出备份<span class="tag" id="exportTag">JSON</span><span class="arrow">›</span></div>
         <div class="menu-row" data-act="import"><span class="ico">📥</span>导入日记<span class="arrow">›</span></div>
         <div class="menu-row" data-act="about"><span class="ico">ℹ️</span>关于<span class="arrow">›</span></div>
       </div>
@@ -404,7 +425,7 @@ body.theme-night .editor-top .save{background:rgba(255,255,255,.14);color:var(--
     <button data-tab="list" class="active"><span class="ico">📔</span>日记</button>
     <button data-tab="calendar"><span class="ico">📅</span>日历</button>
     <button data-tab="stats"><span class="ico">📊</span>统计</button>
-    <button data-tab="me"><span class="ico">👤</span>我的</button>
+    <button data-tab="me"><span class="ico">👤</span>我的<i class="badge" id="meBadge"></i></button>
   </nav>
 
   <button class="fab" id="fab">+</button>
@@ -417,7 +438,11 @@ body.theme-night .editor-top .save{background:rgba(255,255,255,.14);color:var(--
       <button class="save" id="edSave">保存</button>
     </div>
     <div class="ed-body">
-      <div class="mood-row" id="moodRow"></div>
+      <div class="mood-pick" id="moodPick">
+        <span class="ic" id="moodIc"></span>
+        <span class="t" id="moodT">选择心情</span>
+        <span class="chev">›</span>
+      </div>
       <input id="edTitle" placeholder="标题（可留空）">
       <textarea id="edContent" placeholder="有什么想法或者感受？"></textarea>
       <div class="photo-strip" id="photoStrip"></div>
@@ -465,13 +490,63 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
 }
 
+/* 心情图标：自己画的线条图标，24x24 视野 */
+const ICONS = {
+  happy: '<circle cx="12" cy="12" r="8.6"/><path d="M8.5 10.2h.01M15.5 10.2h.01"/><path d="M8.4 14.2a4.6 4.6 0 0 0 7.2 0"/>',
+  down: '<circle cx="12" cy="12" r="8.6"/><path d="M8.5 10.2h.01M15.5 10.2h.01"/><path d="M8.6 16.4a4.6 4.6 0 0 1 6.8 0"/>',
+  cool: '<circle cx="12" cy="12" r="8.6"/><path d="M5.6 9.6h4.6v2.2a2.3 2.3 0 0 1-4.6 0z"/><path d="M13.8 9.6h4.6v2.2a2.3 2.3 0 0 1-4.6 0z"/><path d="M10.2 10.7h3.6"/><path d="M9 15.9a4 4 0 0 0 6 0"/>',
+  calm: '<circle cx="12" cy="12" r="8.6"/><path d="M8.5 10.2h.01M15.5 10.2h.01"/><path d="M9 15.4h6"/>',
+  angry: '<circle cx="12" cy="12" r="8.6"/><path d="M7.6 8.3 10.1 9.6M16.4 8.3 13.9 9.6"/><path d="M8.9 11.2h.01M15.1 11.2h.01"/><path d="M8.8 16.6a4.4 4.4 0 0 1 6.4 0"/>',
+  sunny: '<circle cx="12" cy="12" r="4"/><path d="M12 3.6v1.8M12 18.6v1.8M3.6 12h1.8M18.6 12h1.8M6.1 6.1l1.3 1.3M16.6 16.6l1.3 1.3M17.9 6.1l-1.3 1.3M7.4 16.6l-1.3 1.3"/>',
+  cloudy: '<path d="M7 17.4h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.6-1.2A3.7 3.7 0 0 0 7 17.4z"/>',
+  rainy: '<path d="M7 15h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.6-1.2A3.7 3.7 0 0 0 7 15z"/><path d="M9 18l-1 2.6M12.5 18l-1 2.6M16 18l-1 2.6"/>',
+  snowy: '<path d="M7 15h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.6-1.2A3.7 3.7 0 0 0 7 15z"/><path d="M9.2 18.2h.01M12.4 19.6h.01M15.6 18.2h.01"/>',
+  storm: '<path d="M7 15h10a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.6-1.2A3.7 3.7 0 0 0 7 15z"/><path d="M12.9 15.6 10.5 19h2.2l-1.3 3.3 3.6-4.3h-2.2l1.5-2.4z"/>',
+  music: '<path d="M4.8 14.5v-2a7.2 7.2 0 0 1 14.4 0v2"/><rect x="3.4" y="13.6" width="3.8" height="5.8" rx="1.9"/><rect x="16.8" y="13.6" width="3.8" height="5.8" rx="1.9"/>',
+  book: '<path d="M12 6.4C10.4 5.3 8.2 4.8 5.4 4.8v12.6c2.8 0 5 .5 6.6 1.6 1.6-1.1 3.8-1.6 6.6-1.6V4.8c-2.8 0-5 .5-6.6 1.6z"/><path d="M12 6.4v12.6"/>',
+  shop: '<path d="M3.4 5.4h2.2l2 8.4h9.1l2-6.4H6.2"/><circle cx="9" cy="18.2" r="1.5"/><circle cx="16.4" cy="18.2" r="1.5"/>',
+  fix: '<path d="M15.4 4.6a4.2 4.2 0 0 0-5 5.4l-4.6 4.6a2 2 0 1 0 2.8 2.8l4.6-4.6a4.2 4.2 0 0 0 5.4-5l-2.5 2.5-2.3-.6-.6-2.3z"/>',
+  sick: '<ellipse cx="12" cy="13.4" rx="3.6" ry="4.6"/><path d="M8.6 10.6 6.8 9M15.4 10.6 17.2 9M8 13.4H4.8M16 13.4h3.2M8.7 16.6l-2.1 1.8M15.3 16.6l2.1 1.8"/><path d="M10.7 11.9h.01M13.3 11.9h.01"/>',
+  trophy: '<path d="M8 4.6h8v4.2a4 4 0 0 1-8 0z"/><path d="M8 6.2H5.8a2.3 2.3 0 0 0 0 4.6H8"/><path d="M16 6.2h2.2a2.3 2.3 0 0 1 0 4.6H16"/><path d="M12 12.8v3"/><path d="M9.6 19.6h4.8"/><path d="M10.3 15.8h3.4l.5 3.8h-4.4z"/>',
+  food: '<path d="M7.6 3.8v4.6a2.9 2.9 0 0 0 5.8 0V3.8"/><path d="M10.5 11.3v10.1"/><path d="M17.2 3.8c1.1 1.9 1.3 4 1 6h-2z"/><path d="M16.6 9.8v11.6"/>',
+  coffee: '<path d="M5.6 8.2h9.2v6.2a4.2 4.2 0 0 1-4.2 4.2H9.8a4.2 4.2 0 0 1-4.2-4.2z"/><path d="M14.8 9.6h1.5a2.2 2.2 0 0 1 0 4.4h-1.5"/><path d="M8 4.4c.6.7.6 1.4 0 2.1M11 4.4c.6.7.6 1.4 0 2.1"/>',
+  travel: '<path d="M20.4 4.2 3.8 10.4l6.1 2.4 2.4 6.1z"/><path d="M20.4 4.2 9.9 12.8"/>',
+  transit: '<rect x="6" y="3.8" width="12" height="12" rx="3"/><path d="M6 10.4h12"/><path d="M9.4 13.6h.01M14.6 13.6h.01"/><path d="M9 19.4l-1.6 1.8M15 19.4l1.6 1.8"/>',
+  work: '<rect x="3.8" y="7.6" width="16.4" height="11.6" rx="2.4"/><path d="M9 7.6V6.2A1.6 1.6 0 0 1 10.6 4.6h2.8A1.6 1.6 0 0 1 15 6.2v1.4"/><path d="M3.8 12.4h16.4"/>',
+  sport: '<circle cx="12" cy="5.6" r="2.1"/><path d="M12 7.7v5.6"/><path d="M12 9.6 8.2 7.2M12 9.6 15.8 7.2"/><path d="M12 13.3 9.2 19.6M12 13.3 14.8 19.6"/>',
+  star: '<path d="M12 3.8l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.9l5.8-.8z"/>',
+  heart: '<path d="M12 20.2S4.8 15.6 4.8 10.7A4.1 4.1 0 0 1 12 7.8a4.1 4.1 0 0 1 7.2 2.9c0 4.9-7.2 9.5-7.2 9.5z"/>'
+};
+
 const MOODS = [
-  ["😀", "开心"], ["😊", "愉快"], ["🥰", "幸福"], ["😌", "平静"], ["😐", "一般"],
-  ["🙁", "低落"], ["😢", "难过"], ["😠", "生气"], ["😴", "疲惫"], ["🤯", "焦虑"],
-  ["☀️", "晴天"], ["⛅", "多云"], ["🌧️", "下雨"], ["❄️", "下雪"], ["⛈️", "雷雨"],
-  ["📖", "读书"], ["🎧", "听歌"], ["☕", "咖啡"], ["🍜", "吃饭"], ["🛒", "购物"],
-  ["✈️", "旅行"], ["🏆", "成就"], ["💼", "工作"], ["🎮", "游戏"], ["❤️", "心动"]
+  ["happy", "开心"], ["down", "低落"], ["cool", "得意"], ["calm", "平淡"], ["angry", "生气"],
+  ["sunny", "晴天"], ["cloudy", "多云"], ["rainy", "下雨"], ["snowy", "下雪"], ["storm", "雷雨"],
+  ["music", "听歌"], ["book", "读书"], ["shop", "购物"], ["fix", "折腾"], ["sick", "生病"],
+  ["trophy", "成就"], ["food", "吃饭"], ["coffee", "咖啡"], ["travel", "旅行"], ["transit", "出行"],
+  ["work", "工作"], ["sport", "运动"], ["star", "收藏"], ["heart", "心动"]
 ];
+
+/* 兼容早期用 emoji 存的旧数据 */
+const LEGACY_MOOD = {
+  "😀": "happy", "😊": "happy", "🥰": "heart", "😌": "calm", "😐": "calm",
+  "🙁": "down", "😢": "down", "😠": "angry", "😴": "calm", "🤯": "sick",
+  "☀️": "sunny", "⛅": "cloudy", "🌧️": "rainy", "❄️": "snowy", "⛈️": "storm",
+  "📖": "book", "🎧": "music", "☕": "coffee", "🍜": "food", "🛒": "shop",
+  "✈️": "travel", "🏆": "trophy", "💼": "work", "🎮": "sport", "❤️": "heart"
+};
+
+function moodKey(m) {
+  if (!m) return "";
+  return LEGACY_MOOD[m] || m;
+}
+
+function icon(name, size) {
+  const body = ICONS[name] || ICONS.calm;
+  const s = size || 24;
+  return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ' +
+    'aria-hidden="true">' + body + "</svg>";
+}
 const THEMES = [
   ["theme-sky", "晴空", "#8fd3f4"],
   ["theme-rose", "樱粉", "#ffd0e0"],
@@ -626,6 +701,11 @@ async function boot() {
   if (state.settings.lockEnabled && state.settings.pin) showLock("unlock");
   if (Store.mode === "mem") {
     toast("当前环境无法保存数据，请用 http 打开");
+  } else {
+    const bs = backupStatus();
+    if (bs.overdue) {
+      setTimeout(() => toast(bs.days === null ? "还没备份过，去「我的」导出一份" : "已经 " + bs.days + " 天没备份了"), 1600);
+    }
   }
 }
 
@@ -659,12 +739,13 @@ function render() {
   if (state.view === "calendar") renderCalendar();
   if (state.view === "stats") renderStats();
   if (state.view === "me") renderMe();
+  updateBackupUI();
 }
 
 /* ===================== 列表 ===================== */
 function moodOf(e) {
-  const m = MOODS.find(x => x[0] === e.mood);
-  return m ? m : null;
+  const k = moodKey(e.mood);
+  return MOODS.find(x => x[0] === k) || null;
 }
 
 function visibleEntries() {
@@ -681,7 +762,9 @@ function entryCard(e) {
   const photos = e.photos || [];
   const thumbHTML = photos.slice(0, 3).map(p => '<img src="' + p + '" loading="lazy">').join("");
   const moreHTML = photos.length > 3 ? '<div class="more">+' + (photos.length - 3) + '</div>' : "";
-  const pill = e.mood ? '<span class="pill">' + e.mood + (m ? " " + m[1] : "") + "</span>" : '<span class="pill">📝 随手记</span>';
+  const pill = m
+    ? '<span class="pill"><span class="ic">' + icon(m[0], 13) + "</span>" + m[1] + "</span>"
+    : '<span class="pill" style="padding:3px 10px">随手记</span>';
   const preview = (e.content || "").slice(0, 90);
   return '<article class="card" data-id="' + e.id + '">' +
     '<div class="card-top">' + pill + '<span class="date">' + e.date + "</span></div>" +
@@ -715,7 +798,7 @@ function openEditor(entry, presetDate) {
   $("#edTitle").value = ed.title || "";
   $("#edContent").value = ed.content || "";
   $("#btnDelete").style.display = ed.id ? "block" : "none";
-  renderMoodRow();
+  renderMoodPick();
   renderPhotoStrip();
   updateCount();
   $("#editor").classList.add("open");
@@ -726,11 +809,46 @@ function closeEditor() {
   state.editing = null;
 }
 
-function renderMoodRow() {
-  const cur = state.editing ? state.editing.mood : "";
-  $("#moodRow").innerHTML = MOODS.map(m =>
-    '<div class="mood-item' + (m[0] === cur ? " sel" : "") + '" data-mood="' + m[0] + '" title="' + m[1] + '">' + m[0] + "</div>"
-  ).join("");
+function renderMoodPick() {
+  const cur = state.editing ? moodKey(state.editing.mood) : "";
+  const m = MOODS.find(x => x[0] === cur);
+  $("#moodPick").classList.toggle("on", !!m);
+  $("#moodIc").innerHTML = icon(m ? m[0] : "calm", 20);
+  $("#moodT").textContent = m ? m[1] : "选择心情";
+}
+
+function openMoodSheet() {
+  const cur = moodKey(state.editing.mood);
+  showSheet(
+    "<h3>今天什么心情</h3>" +
+    '<div class="mood-grid" id="moodGrid">' +
+    MOODS.map(m =>
+      '<div class="mood-cell' + (m[0] === cur ? " sel" : "") + '" data-mk="' + m[0] + '" title="' + m[1] + '">' +
+      icon(m[0], 24) + "</div>"
+    ).join("") +
+    "</div>" +
+    '<button class="opt" data-clear="1" style="justify-content:center;color:var(--sub)">清除心情</button>' +
+    '<button class="opt" data-close="1" style="justify-content:center;color:var(--sub)">取消</button>'
+  );
+
+  $("#moodGrid").addEventListener("click", ev => {
+    const cell = ev.target.closest(".mood-cell");
+    if (!cell || !state.editing) return;
+    state.editing.mood = cell.dataset.mk;
+    state.editorDirty = true;
+    renderMoodPick();
+    hideSheet();
+  });
+
+  const clr = $("#sheet").querySelector("[data-clear]");
+  if (clr) clr.addEventListener("click", () => {
+    state.editing.mood = "";
+    state.editorDirty = true;
+    renderMoodPick();
+    hideSheet();
+  });
+
+  bindClose();
 }
 
 function renderPhotoStrip() {
@@ -869,7 +987,10 @@ function renderStats() {
   ).join("");
 
   const counts = {};
-  state.entries.forEach(e => { if (e.mood) counts[e.mood] = (counts[e.mood] || 0) + 1; });
+  state.entries.forEach(e => {
+    const k = moodKey(e.mood);
+    if (k) counts[k] = (counts[k] || 0) + 1;
+  });
   const arr = Object.keys(counts).map(k => [k, counts[k]]).sort((a, b) => b[1] - a[1]).slice(0, 8);
   if (!arr.length) {
     $("#moodBars").innerHTML = '<div class="empty" style="padding:26px"><p>还没有心情数据</p></div>';
@@ -878,11 +999,33 @@ function renderStats() {
   const max = arr[0][1];
   $("#moodBars").innerHTML = arr.map(([k, n]) => {
     const m = MOODS.find(x => x[0] === k);
-    return '<div class="mood-bar"><span class="e">' + k + '</span>' +
+    return '<div class="mood-bar"><span class="e" style="color:var(--accent)">' + icon(k, 17) + "</span>" +
       '<span style="width:44px;color:var(--sub);font-size:12px">' + (m ? m[1] : "") + "</span>" +
       '<span class="track"><span class="fill" style="width:' + Math.round(n / max * 100) + '%"></span></span>' +
       '<span class="n">' + n + "</span></div>";
   }).join("");
+}
+
+/* ===================== 备份提醒 ===================== */
+function backupStatus() {
+  const last = state.settings.lastBackupAt || 0;
+  if (!last) {
+    return { overdue: state.entries.length >= 3, label: "还没备份过", days: null };
+  }
+  const days = Math.floor((Date.now() - last) / 86400000);
+  if (days <= 0) return { overdue: false, label: "今天备份过", days: 0 };
+  return { overdue: days >= 30, label: days + " 天前", days: days };
+}
+
+function updateBackupUI() {
+  const st = backupStatus();
+  const tag = $("#exportTag");
+  if (tag) {
+    tag.textContent = st.label;
+    tag.classList.toggle("warn", st.overdue);
+  }
+  const badge = $("#meBadge");
+  if (badge) badge.style.display = st.overdue ? "block" : "none";
 }
 
 /* ===================== 我 ===================== */
@@ -1034,7 +1177,7 @@ function compressImage(file, maxSide, quality) {
 }
 
 /* ===================== 导出 / 导入 ===================== */
-function exportData() {
+async function exportData() {
   const data = {
     app: "shiguang-diary",
     version: 1,
@@ -1051,6 +1194,9 @@ function exportData() {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 3000);
+  state.settings.lastBackupAt = Date.now();
+  try { await Store.setMeta("settings", state.settings); } catch (e) {}
+  updateBackupUI();
   toast("已导出 " + state.entries.length + " 篇");
 }
 
@@ -1138,14 +1284,7 @@ function bindEvents() {
   $("#edTitle").addEventListener("input", () => { state.editorDirty = true; });
   $("#edDate").addEventListener("change", () => { state.editorDirty = true; });
 
-  $("#moodRow").addEventListener("click", e => {
-    const item = e.target.closest(".mood-item");
-    if (!item || !state.editing) return;
-    const m = item.dataset.mood;
-    state.editing.mood = (state.editing.mood === m) ? "" : m;
-    state.editorDirty = true;
-    renderMoodRow();
-  });
+  $("#moodPick").addEventListener("click", openMoodSheet);
 
   $("#photoStrip").addEventListener("click", e => {
     const btn = e.target.closest("button[data-rm]");
